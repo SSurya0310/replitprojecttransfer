@@ -1,0 +1,1 @@
+- [Orval query key mistakes](orval-query-key-mistakes.md) — copy-pasting a `getGetPolicyQueryKey`-style override across multiple `use*` hooks silently breaks the other queries.

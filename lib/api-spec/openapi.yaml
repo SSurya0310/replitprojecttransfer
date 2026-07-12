@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: policies
+    description: Policy management and enforcement journey
+  - name: activity
+    description: Global activity log
+  - name: teams
+    description: Team directory
 paths:
   /healthz:
     get:
@@ -24,6 +30,247 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /teams:
+    get:
+      operationId: listTeams
+      tags: [teams]
+      summary: List available teams for cohort selection
+      responses:
+        "200":
+          description: List of team names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /policies:
+    get:
+      operationId: listPolicies
+      tags: [policies]
+      summary: List all policies
+      responses:
+        "200":
+          description: List of policies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Policy"
+    post:
+      operationId: createPolicy
+      tags: [policies]
+      summary: Create a new policy (starts in Draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PolicyInput"
+      responses:
+        "201":
+          description: Created policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+
+  /rollouts:
+    get:
+      operationId: listRollouts
+      tags: [policies]
+      summary: List policies currently in Piloting or Expanding stage
+      responses:
+        "200":
+          description: List of rolling-out policies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Policy"
+
+  /activity:
+    get:
+      operationId: listActivity
+      tags: [activity]
+      summary: Reverse-chronological log of every stage change across all policies
+      responses:
+        "200":
+          description: List of activity entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEntry"
+
+  /policies/{id}:
+    get:
+      operationId: getPolicy
+      tags: [policies]
+      summary: Get a single policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Policy detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /policies/{id}/history:
+    get:
+      operationId: getPolicyHistory
+      tags: [policies]
+      summary: List stage-change history for one policy, most recent first
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: History entries for this policy
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistoryEntry"
+
+  /policies/{id}/impact-preview:
+    get:
+      operationId: getImpactPreview
+      tags: [policies]
+      summary: Mocked historical match statistics used before activating a Draft policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Impact preview stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImpactPreview"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /policies/{id}/results:
+    get:
+      operationId: getPolicyResults
+      tags: [policies]
+      summary: Mocked performance results since a policy's current stage began
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Results panel data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyResults"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /policies/{id}/activate:
+    post:
+      operationId: activatePolicy
+      tags: [policies]
+      summary: Move a policy forward in its enforcement journey (initial activation or expansion)
+      description: >
+        The chosen scope determines the resulting stage: a single team lands in
+        Piloting, multiple-but-not-all teams lands in Expanding, and full org
+        jumps straight to Full Enforcement -- regardless of the policy's current
+        stage. Persists the new stage, cohort, and a history entry.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivatePolicyInput"
+      responses:
+        "200":
+          description: Updated policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /policies/{id}/revert:
+    post:
+      operationId: revertPolicy
+      tags: [policies]
+      summary: Revert a policy back to Draft (audit-only), logging the change
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +281,210 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    PolicyType:
+      type: string
+      enum: ["MCP Tool", "Network", "File Access"]
+
+    PolicyAction:
+      type: string
+      enum: ["Audit", "Warn", "Approve", "Block"]
+
+    PolicyStage:
+      type: string
+      enum: ["Draft", "Piloting", "Expanding", "Full Enforcement"]
+
+    ActivationScope:
+      type: string
+      enum: ["single_team", "multiple_teams", "full_org"]
+
+    Policy:
+      type: object
+      required:
+        - id
+        - policyId
+        - name
+        - type
+        - serverOrCommand
+        - targetPattern
+        - action
+        - stage
+        - cohort
+        - rollbackEnabled
+        - autoRevertThreshold
+        - activatedAt
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        policyId:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/PolicyType"
+        serverOrCommand:
+          type: string
+        targetPattern:
+          type: string
+        action:
+          $ref: "#/components/schemas/PolicyAction"
+        stage:
+          $ref: "#/components/schemas/PolicyStage"
+        cohort:
+          type: ["string", "null"]
+        rollbackEnabled:
+          type: boolean
+        autoRevertThreshold:
+          type: ["integer", "null"]
+        activatedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PolicyInput:
+      type: object
+      required: [name, type, serverOrCommand, targetPattern, action]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          $ref: "#/components/schemas/PolicyType"
+        serverOrCommand:
+          type: string
+          minLength: 1
+        targetPattern:
+          type: string
+          minLength: 1
+        action:
+          $ref: "#/components/schemas/PolicyAction"
+
+    ActivatePolicyInput:
+      type: object
+      required: [scope, teams]
+      properties:
+        scope:
+          $ref: "#/components/schemas/ActivationScope"
+        teams:
+          type: array
+          items:
+            type: string
+        rollbackEnabled:
+          type: boolean
+        autoRevertThreshold:
+          type: ["integer", "null"]
+
+    HistoryEntry:
+      type: object
+      required:
+        - id
+        - policyDbId
+        - policyName
+        - policyIdentifier
+        - fromStage
+        - toStage
+        - cohort
+        - actor
+        - description
+        - createdAt
+      properties:
+        id:
+          type: integer
+        policyDbId:
+          type: integer
+        policyName:
+          type: string
+        policyIdentifier:
+          type: string
+        fromStage:
+          $ref: "#/components/schemas/PolicyStage"
+        toStage:
+          $ref: "#/components/schemas/PolicyStage"
+        cohort:
+          type: ["string", "null"]
+        actor:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ImpactPreviewTeamRow:
+      type: object
+      required: [team, matches, developersAffected]
+      properties:
+        team:
+          type: string
+        matches:
+          type: integer
+        developersAffected:
+          type: integer
+
+    ImpactPreview:
+      type: object
+      required:
+        - totalMatches
+        - developersAffected
+        - reposAffected
+        - wouldHaveBlocked
+        - wouldHaveTriggeredApproval
+        - byTeam
+      properties:
+        totalMatches:
+          type: integer
+        developersAffected:
+          type: integer
+        reposAffected:
+          type: integer
+        wouldHaveBlocked:
+          type: integer
+        wouldHaveTriggeredApproval:
+          type: integer
+        byTeam:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImpactPreviewTeamRow"
+
+    PolicyResults:
+      type: object
+      required:
+        - developersAffected
+        - policyMatches
+        - warnings
+        - approvalsRequested
+        - blocks
+        - falsePositives
+        - activatedAt
+        - recommendation
+      properties:
+        developersAffected:
+          type: integer
+        policyMatches:
+          type: integer
+        warnings:
+          type: integer
+        approvalsRequested:
+          type: integer
+        blocks:
+          type: integer
+        falsePositives:
+          type: integer
+        activatedAt:
+          type: ["string", "null"]
+          format: date-time
+        recommendation:
+          type: string

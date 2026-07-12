@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Unbound Rollout Confidence"
+version = "1.0.0"
+id = "artifacts/unbound"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18894
+
+[services.development]
+run = "pnpm --filter @workspace/unbound run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/unbound", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/unbound/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18894"
+BASE_PATH = "/"
