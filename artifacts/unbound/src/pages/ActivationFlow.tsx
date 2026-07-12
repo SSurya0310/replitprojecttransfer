@@ -21,6 +21,43 @@ import { ArrowLeft, Users, Zap, Shield, ChevronRight, CheckCircle2 } from "lucid
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+function ConfidenceGauge({ score, label, caption }: { score: number; label: string; caption: string }) {
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - score / 100);
+
+  return (
+    <div className="flex items-center gap-6">
+      <div className="relative flex-shrink-0 w-32 h-32">
+        <svg viewBox="0 0 120 120" className="w-32 h-32 -rotate-90">
+          <circle cx="60" cy="60" r={radius} fill="none" stroke="hsl(var(--secondary))" strokeWidth="10" />
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke="hsl(var(--primary))"
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            className="transition-all duration-700 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-3xl font-bold tabular-nums leading-none">{score}</span>
+          <span className="text-xs text-muted-foreground mt-0.5">/ 100</span>
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <div className="text-sm font-medium text-muted-foreground">Confidence Score</div>
+        <div className="text-xl font-semibold text-primary">{label}</div>
+        <p className="text-sm text-muted-foreground max-w-xs">{caption}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function ActivationFlow() {
   const params = useParams();
   const id = Number(params.id);
@@ -258,23 +295,35 @@ export default function ActivationFlow() {
           </h2>
           
           <div className="bg-card border border-border rounded-lg p-6">
-            
-            <div className="mb-8">
-              <div className="flex justify-between text-sm mb-2 font-medium">
-                <span>Confidence Meter</span>
-                <span className="text-primary">{currentStep === 4 ? "100%" : "75%"}</span>
-              </div>
-              <div className="h-2 flex gap-1 rounded-full overflow-hidden bg-secondary">
-                <div className="h-full bg-primary flex-1" />
-                <div className={cn("h-full bg-primary transition-all duration-1000 flex-1", currentStep >= 3 ? "opacity-100" : "opacity-20")} />
-                <div className={cn("h-full bg-primary transition-all duration-1000 flex-1", currentStep >= 4 ? "opacity-100" : "opacity-20")} />
-              </div>
-              <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                <span>Previewed</span>
-                <span>Scoped</span>
-                <span>Protected</span>
-              </div>
-            </div>
+
+            {(() => {
+              const previewDone = currentStep >= 2;
+              const cohortDone = currentStep >= 3;
+              const rollbackDone = currentStep >= 4;
+              const completed = [previewDone, cohortDone, rollbackDone].filter(Boolean).length;
+              const score = Math.round((completed / 3) * 100);
+
+              const label =
+                score === 100 ? "Ready to activate" :
+                score >= 60 ? "Almost ready" :
+                score >= 30 ? "Needs more prep" :
+                "Not started";
+
+              const missing: string[] = [];
+              if (!previewDone) missing.push("review the impact preview");
+              if (!cohortDone) missing.push("scope a cohort");
+              if (!rollbackDone) missing.push("configure a rollback plan");
+
+              const caption = missing.length === 0
+                ? "Impact reviewed, cohort scoped, and rollback plan configured."
+                : `Still need to ${missing.join(" and ")} before activating.`;
+
+              return (
+                <div className="mb-8">
+                  <ConfidenceGauge score={score} label={label} caption={caption} />
+                </div>
+              );
+            })()}
 
             <div className="bg-secondary/30 rounded border border-border p-4 mb-6 text-sm flex gap-3">
               <Shield className="w-5 h-5 text-primary flex-shrink-0" />
