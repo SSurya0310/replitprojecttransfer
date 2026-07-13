@@ -10,9 +10,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Plus, Shield, ShieldAlert, Zap, Clock, Activity, FileText } from "lucide-react";
+import { Search, Plus, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatDistanceToNow } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,20 +19,20 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-function PolicyStageBadge({ stage }: { stage: string }) {
-  if (stage === "Draft") {
-    return <Badge variant="outline" className="text-muted-foreground border-muted-foreground/30">Draft</Badge>;
-  }
-  if (stage === "Piloting") {
-    return <Badge variant="secondary" className="bg-primary/20 text-primary border-transparent">Piloting</Badge>;
-  }
-  if (stage === "Expanding") {
-    return <Badge variant="secondary" className="bg-primary/30 text-primary border-transparent">Expanding</Badge>;
-  }
-  if (stage === "Full Enforcement") {
-    return <Badge className="bg-primary hover:bg-primary text-primary-foreground border-transparent">Full Enforcement</Badge>;
-  }
-  return <Badge>{stage}</Badge>;
+function PolicyStatusCell({ stage, cohort }: { stage: string; cohort?: string | null }) {
+  const isActive = stage !== "Draft";
+  const secondary = cohort ? `${stage} — ${cohort}` : stage;
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {isActive ? (
+        <Badge variant="outline" className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10">Active</Badge>
+      ) : (
+        <Badge variant="outline" className="text-muted-foreground border-muted-foreground/30 bg-muted/20">Inactive</Badge>
+      )}
+      <span className="text-[11px] font-medium" style={{ color: "#7B5CFA" }}>{secondary}</span>
+    </div>
+  );
 }
 
 function PolicyActionBadge({ action }: { action: string }) {
@@ -55,7 +54,7 @@ function NewPolicyDialog({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
   
   const [name, setName] = useState("");
-  const [type, setType] = useState<string>("MCP Tool");
+  const [type, setType] = useState<string>("MCP Action");
   const [serverOrCommand, setServerOrCommand] = useState("");
   const [targetPattern, setTargetPattern] = useState("");
   const [action, setAction] = useState<string>("Audit");
@@ -68,7 +67,7 @@ function NewPolicyDialog({ children }: { children: React.ReactNode }) {
         setOpen(false);
         // Reset form
         setName("");
-        setType("MCP Tool");
+        setType("MCP Action");
         setServerOrCommand("");
         setTargetPattern("");
         setAction("Audit");
@@ -114,9 +113,8 @@ function NewPolicyDialog({ children }: { children: React.ReactNode }) {
                 <Select value={type} onValueChange={setType}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="MCP Tool">MCP Tool</SelectItem>
-                    <SelectItem value="Network">Network</SelectItem>
-                    <SelectItem value="File Access">File Access</SelectItem>
+                    <SelectItem value="MCP Action">MCP Action</SelectItem>
+                    <SelectItem value="Terminal Command">Terminal Command</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -134,7 +132,7 @@ function NewPolicyDialog({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="serverOrCommand">Server or Command</Label>
+              <Label htmlFor="serverOrCommand">Command Family / MCP Server</Label>
               <Input id="serverOrCommand" value={serverOrCommand} onChange={e => setServerOrCommand(e.target.value)} placeholder="e.g. github-mcp" className="font-mono text-sm" required />
             </div>
             <div className="grid gap-2">
@@ -190,6 +188,18 @@ export default function Policies() {
         </NewPolicyDialog>
       </div>
 
+      <div className="flex items-center gap-6 border-b border-border">
+        <button className="text-sm font-medium pb-3 border-b-2 border-primary text-foreground -mb-px">
+          Tool Policies
+        </button>
+        <button disabled className="text-sm font-medium pb-3 text-muted-foreground/40 cursor-not-allowed -mb-px">
+          Policy Health
+        </button>
+        <button disabled className="text-sm font-medium pb-3 text-muted-foreground/40 cursor-not-allowed -mb-px">
+          Environment Targets
+        </button>
+      </div>
+
       <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden">
         <div className="p-4 border-b border-border flex items-center gap-4">
           <div className="relative w-72">
@@ -213,12 +223,12 @@ export default function Policies() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent border-border/50">
-                <TableHead className="w-[120px]">ID</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Target</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Command Family / MCP Server</TableHead>
+                <TableHead>Target Pattern</TableHead>
                 <TableHead>Action</TableHead>
-                <TableHead>Stage</TableHead>
-                <TableHead className="text-right">Updated</TableHead>
+                <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -228,30 +238,24 @@ export default function Policies() {
                   onClick={() => handleRowClick(policy)}
                   className="cursor-pointer group hover:bg-secondary/50 border-border/50"
                 >
-                  <TableCell className="font-mono text-xs text-muted-foreground">{policy.policyId}</TableCell>
-                  <TableCell className="font-medium">{policy.name}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-background/50 text-foreground/80 border border-border/50">
-                        {policy.serverOrCommand}
-                      </span>
-                      <span className="text-muted-foreground text-sm">→</span>
-                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-background/50 text-foreground/80 border border-border/50">
-                        {policy.targetPattern}
-                      </span>
-                    </div>
+                    <div className="font-medium">{policy.name}</div>
+                    <div className="font-mono text-[11px] text-muted-foreground">{policy.policyId}</div>
+                  </TableCell>
+                  <TableCell className="text-sm text-foreground/80">{policy.type}</TableCell>
+                  <TableCell>
+                    <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-background/50 text-foreground/80 border border-border/50">
+                      {policy.serverOrCommand}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-background/50 text-foreground/80 border border-border/50">
+                      {policy.targetPattern}
+                    </span>
                   </TableCell>
                   <TableCell><PolicyActionBadge action={policy.action} /></TableCell>
                   <TableCell>
-                    <div className="flex flex-col items-start gap-1">
-                      <PolicyStageBadge stage={policy.stage} />
-                      {policy.cohort && (
-                        <span className="text-[10px] text-muted-foreground">{policy.cohort}</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right text-sm text-muted-foreground">
-                    {formatDistanceToNow(new Date(policy.updatedAt), { addSuffix: true })}
+                    <PolicyStatusCell stage={policy.stage} cohort={policy.cohort} />
                   </TableCell>
                 </TableRow>
               ))}

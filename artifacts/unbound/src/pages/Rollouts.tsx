@@ -10,20 +10,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-function PolicyStageBadge({ stage }: { stage: string }) {
-  if (stage === "Draft") {
-    return <Badge variant="outline" className="text-muted-foreground border-muted-foreground/30">Draft</Badge>;
-  }
-  if (stage === "Piloting") {
-    return <Badge variant="secondary" className="bg-primary/20 text-primary border-transparent">Piloting</Badge>;
-  }
-  if (stage === "Expanding") {
-    return <Badge variant="secondary" className="bg-primary/30 text-primary border-transparent">Expanding</Badge>;
-  }
-  if (stage === "Full Enforcement") {
-    return <Badge className="bg-primary hover:bg-primary text-primary-foreground border-transparent">Full Enforcement</Badge>;
-  }
-  return <Badge>{stage}</Badge>;
+function PolicyStatusCell({ stage, cohort }: { stage: string; cohort?: string | null }) {
+  const isActive = stage !== "Draft";
+  const secondary = cohort ? `${stage} — ${cohort}` : stage;
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {isActive ? (
+        <Badge variant="outline" className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10">Active</Badge>
+      ) : (
+        <Badge variant="outline" className="text-muted-foreground border-muted-foreground/30 bg-muted/20">Inactive</Badge>
+      )}
+      <span className="text-[11px] font-medium" style={{ color: "#7B5CFA" }}>{secondary}</span>
+    </div>
+  );
 }
 
 export default function Rollouts() {
@@ -53,8 +53,7 @@ export default function Rollouts() {
               <TableRow className="hover:bg-transparent border-border/50">
                 <TableHead className="w-[120px]">ID</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Cohort</TableHead>
-                <TableHead>Stage</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="text-right">Activated</TableHead>
               </TableRow>
             </TableHeader>
@@ -67,9 +66,8 @@ export default function Rollouts() {
                 >
                   <TableCell className="font-mono text-xs text-muted-foreground">{policy.policyId}</TableCell>
                   <TableCell className="font-medium">{policy.name}</TableCell>
-                  <TableCell>{policy.cohort}</TableCell>
                   <TableCell>
-                    <PolicyStageBadge stage={policy.stage} />
+                    <PolicyStatusCell stage={policy.stage} cohort={policy.cohort} />
                   </TableCell>
                   <TableCell className="text-right text-sm text-muted-foreground">
                     {policy.activatedAt ? formatDistanceToNow(new Date(policy.activatedAt), { addSuffix: true }) : "-"}

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Shield, ShieldAlert, Activity, GitCommitHorizontal, LayoutTemplate, Box, ArrowRight } from "lucide-react";
+import { Shield, Activity, GitCommitHorizontal, Grid2x2, Home, Search, List } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LOGO = (
@@ -11,9 +11,31 @@ const LOGO = (
         <path d="M12 22C12 22 4 18 4 12V5L12 2V22Z" fill="currentColor" className="text-primary/70" />
       </svg>
     </div>
-    <span className="font-semibold text-lg tracking-tight">Unbound</span>
+    <span className="font-semibold text-lg tracking-tight">unbound</span>
   </div>
 );
+
+// Decorative, mostly-inert icon rail — an anchor evoking the host product's
+// own chrome, sitting outside the labeled Unbound navigation below.
+const RAIL_ICONS = [Shield, Grid2x2, Home, Search, List];
+
+function IconRail() {
+  return (
+    <div className="w-12 border-r border-border bg-background/60 flex flex-col items-center py-4 gap-4">
+      {RAIL_ICONS.map((Icon, i) => (
+        <div
+          key={i}
+          className={cn(
+            "w-8 h-8 rounded-md flex items-center justify-center text-muted-foreground/50",
+            i === 0 && "text-muted-foreground/80"
+          )}
+        >
+          <Icon className="w-4 h-4" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -26,6 +48,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground selection:bg-primary/30">
+      <IconRail />
+
       {/* Sidebar */}
       <div className="w-64 border-r border-border bg-background flex flex-col">
         <div className="px-4">

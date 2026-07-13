@@ -10,7 +10,6 @@ export type PolicyType = typeof PolicyType[keyof typeof PolicyType];
 
 
 export const PolicyType = {
-  MCP_Tool: 'MCP Tool',
-  Network: 'Network',
-  File_Access: 'File Access',
+  MCP_Action: 'MCP Action',
+  Terminal_Command: 'Terminal Command',
 } as const;

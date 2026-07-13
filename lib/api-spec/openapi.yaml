@@ -290,7 +290,7 @@ components:
 
     PolicyType:
       type: string
-      enum: ["MCP Tool", "Network", "File Access"]
+      enum: ["MCP Action", "Terminal Command"]
 
     PolicyAction:
       type: string
