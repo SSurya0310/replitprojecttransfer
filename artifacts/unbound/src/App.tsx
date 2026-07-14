@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { Shell } from '@/components/layout/Shell';
+import { TourProvider } from '@/components/tour/TourProvider';
 
 import Policies from '@/pages/Policies';
 import ActivationFlow from '@/pages/ActivationFlow';
@@ -42,7 +43,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <Router />
+          <TourProvider>
+            <Router />
+          </TourProvider>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

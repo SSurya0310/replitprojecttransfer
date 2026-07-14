@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useParams, Link } from "wouter";
 import { 
   useGetPolicy, 
@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Users, Zap, Shield, ChevronRight, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useTour } from "@/components/tour/TourProvider";
 
 function ConfidenceGauge({ score, label, caption }: { score: number; label: string; caption: string }) {
   const radius = 52;
@@ -70,9 +71,17 @@ export default function ActivationFlow() {
   const { data: teams, isLoading: isTeamsLoading } = useListTeams();
 
   const activateMutation = useActivatePolicy();
+  const { tourForcedExpandPolicyId } = useTour();
 
   // Sequence state
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // While the guided tour is walking through this exact policy's activation
+  // flow, fully expand every section so each one has a real spotlight
+  // target instead of being dimmed/blurred behind the wizard gating.
+  useEffect(() => {
+    if (tourForcedExpandPolicyId === id) setCurrentStep(4);
+  }, [tourForcedExpandPolicyId, id]);
   const [scope, setScope] = useState<"single_team" | "multiple_teams" | "full_org">("single_team");
   const [selectedTeams, setSelectedTeams] = useState<string[]>([]);
   const [rollbackEnabled, setRollbackEnabled] = useState(true);
@@ -140,7 +149,7 @@ export default function ActivationFlow() {
       <div className="relative border-l-2 border-border ml-4 space-y-12">
         
         {/* STEP 1: Impact Preview */}
-        <div className={cn("relative pl-8 transition-opacity duration-300", currentStep < 1 && "opacity-50 pointer-events-none")}>
+        <div data-tour="impact-preview" className={cn("relative pl-8 transition-opacity duration-300", currentStep < 1 && "opacity-50 pointer-events-none")}>
           <div className={cn("absolute -left-[11px] top-0 w-5 h-5 rounded-full border-2 flex items-center justify-center bg-background", currentStep > 1 ? "border-primary text-primary" : "border-muted-foreground text-transparent")}>
             {currentStep > 1 && <CheckCircle2 className="w-3 h-3" />}
           </div>
@@ -188,7 +197,7 @@ export default function ActivationFlow() {
         </div>
 
         {/* STEP 2: Choose Cohort */}
-        <div className={cn("relative pl-8 transition-all duration-500", currentStep < 2 ? "opacity-30 pointer-events-none filter blur-[1px]" : "opacity-100")}>
+        <div data-tour="choose-cohort" className={cn("relative pl-8 transition-all duration-500", currentStep < 2 ? "opacity-30 pointer-events-none filter blur-[1px]" : "opacity-100")}>
           <div className={cn("absolute -left-[11px] top-0 w-5 h-5 rounded-full border-2 flex items-center justify-center bg-background", currentStep > 2 ? "border-primary text-primary" : currentStep === 2 ? "border-primary" : "border-muted-foreground text-transparent")}>
             {currentStep > 2 && <CheckCircle2 className="w-3 h-3" />}
             {currentStep === 2 && <div className="w-2 h-2 rounded-full bg-primary" />}
@@ -241,7 +250,7 @@ export default function ActivationFlow() {
         </div>
 
         {/* STEP 3: Rollback Plan */}
-        <div className={cn("relative pl-8 transition-all duration-500", currentStep < 3 ? "opacity-30 pointer-events-none filter blur-[1px]" : "opacity-100")}>
+        <div data-tour="rollback-plan" className={cn("relative pl-8 transition-all duration-500", currentStep < 3 ? "opacity-30 pointer-events-none filter blur-[1px]" : "opacity-100")}>
           <div className={cn("absolute -left-[11px] top-0 w-5 h-5 rounded-full border-2 flex items-center justify-center bg-background", currentStep > 3 ? "border-primary text-primary" : currentStep === 3 ? "border-primary" : "border-muted-foreground text-transparent")}>
             {currentStep > 3 && <CheckCircle2 className="w-3 h-3" />}
             {currentStep === 3 && <div className="w-2 h-2 rounded-full bg-primary" />}
@@ -286,7 +295,7 @@ export default function ActivationFlow() {
         </div>
 
         {/* STEP 4: Confirm */}
-        <div className={cn("relative pl-8 transition-all duration-500", currentStep < 4 ? "opacity-30 pointer-events-none filter blur-[1px]" : "opacity-100")}>
+        <div data-tour="confirm-activate" className={cn("relative pl-8 transition-all duration-500", currentStep < 4 ? "opacity-30 pointer-events-none filter blur-[1px]" : "opacity-100")}>
           <div className={cn("absolute -left-[11px] top-0 w-5 h-5 rounded-full border-2 flex items-center justify-center bg-background", currentStep === 4 ? "border-primary" : "border-muted-foreground text-transparent")}>
             {currentStep === 4 && <div className="w-2 h-2 rounded-full bg-primary" />}
           </div>

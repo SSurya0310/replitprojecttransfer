@@ -19,3 +19,4 @@ export * from './policyInput';
 export * from './policyResults';
 export * from './policyStage';
 export * from './policyType';
+export * from './resetDemo200';

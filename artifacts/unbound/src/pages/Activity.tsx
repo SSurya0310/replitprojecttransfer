@@ -23,8 +23,8 @@ export default function Activity() {
           </div>
         ) : activity && activity.length > 0 ? (
           <div className="divide-y divide-border/50">
-            {activity.map((entry) => (
-              <div key={entry.id} className="p-4 hover:bg-secondary/30 transition-colors flex items-start gap-4">
+            {activity.map((entry, i) => (
+              <div key={entry.id} data-tour={i === 0 ? "activity-newest-entry" : undefined} className="p-4 hover:bg-secondary/30 transition-colors flex items-start gap-4">
                 <div className="mt-1 flex-shrink-0">
                   <div className="w-2 h-2 rounded-full bg-primary/80" />
                 </div>

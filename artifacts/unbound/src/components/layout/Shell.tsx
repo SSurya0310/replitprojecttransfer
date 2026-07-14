@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
-import { Shield, Activity, GitCommitHorizontal, Grid2x2, Home, Search, List } from "lucide-react";
+import { Shield, Activity, GitCommitHorizontal, Grid2x2, Home, Search, List, RotateCcw, Compass } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTour } from "@/components/tour/TourProvider";
 
 const LOGO = (
   <div className="flex items-center gap-2 px-2 py-4 mb-4">
@@ -39,11 +40,12 @@ function IconRail() {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { resetPrototype, restartTour, restartTourGlowing } = useTour();
 
   const navItems = [
-    { name: "Policies", href: "/", icon: Shield },
-    { name: "Rollouts", href: "/rollouts", icon: GitCommitHorizontal },
-    { name: "Activity", href: "/activity", icon: Activity },
+    { name: "Policies", href: "/", icon: Shield, tourId: "nav-policies" },
+    { name: "Rollouts", href: "/rollouts", icon: GitCommitHorizontal, tourId: "nav-rollouts" },
+    { name: "Activity", href: "/activity", icon: Activity, tourId: "nav-activity" },
   ];
 
   return (
@@ -52,13 +54,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <div className="w-64 border-r border-border bg-background flex flex-col">
-        <div className="px-4">
+        <div className="px-4 flex-1">
           {LOGO}
           <nav className="space-y-1">
             {navItems.map((item) => {
               const active = location === item.href;
               return (
-                <Link key={item.name} href={item.href} className={cn(
+                <Link key={item.name} href={item.href} data-tour={item.tourId} className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors hover-elevate",
                   active 
                     ? "bg-primary/10 text-primary" 
@@ -70,6 +72,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+        </div>
+
+        <div className="px-4 pb-4 space-y-1 border-t border-border pt-3 mt-2">
+          <button
+            data-tour="reset-prototype"
+            onClick={resetPrototype}
+            className="w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-muted-foreground/70 hover:text-muted-foreground hover:bg-secondary/50 transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset Prototype
+          </button>
+          <button
+            data-tour="restart-tour"
+            onClick={restartTour}
+            className={cn(
+              "w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-xs text-muted-foreground/70 hover:text-muted-foreground hover:bg-secondary/50 transition-colors",
+              restartTourGlowing && "tour-pulse-glow ring-1 ring-primary/40 text-primary/90"
+            )}
+          >
+            <Compass className="w-3.5 h-3.5" />
+            Restart Tour
+          </button>
         </div>
       </div>
 

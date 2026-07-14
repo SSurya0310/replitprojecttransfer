@@ -27,7 +27,8 @@ import type {
   ImpactPreview,
   Policy,
   PolicyInput,
-  PolicyResults
+  PolicyResults,
+  ResetDemo200
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -513,6 +514,77 @@ export function useListActivity<TData = Awaited<ReturnType<typeof listActivity>>
 
 
 
+
+export const getResetDemoUrl = () => {
+
+
+
+
+  return `/api/reset`
+}
+
+/**
+ * @summary Demo/prototype utility -- restores all policies and the activity log to the original seed state
+ */
+export const resetDemo = async ( options?: RequestInit): Promise<ResetDemo200> => {
+
+  return customFetch<ResetDemo200>(getResetDemoUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getResetDemoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetDemo>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetDemo>>, TError,void, TContext> => {
+
+const mutationKey = ['resetDemo'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetDemo>>, void> = () => {
+
+
+          return  resetDemo(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetDemoMutationResult = NonNullable<Awaited<ReturnType<typeof resetDemo>>>
+
+    export type ResetDemoMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Demo/prototype utility -- restores all policies and the activity log to the original seed state
+ */
+export const useResetDemo = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetDemo>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetDemo>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getResetDemoMutationOptions(options));
+    }
 
 export const getGetPolicyUrl = (id: number,) => {
 

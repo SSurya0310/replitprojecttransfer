@@ -121,6 +121,14 @@ export const ListActivityResponse = zod.array(ListActivityResponseItem)
 
 
 /**
+ * @summary Demo/prototype utility -- restores all policies and the activity log to the original seed state
+ */
+export const ResetDemoResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
  * @summary Get a single policy
  */
 export const GetPolicyParams = zod.object({

@@ -108,6 +108,23 @@ paths:
                 items:
                   $ref: "#/components/schemas/HistoryEntry"
 
+  /reset:
+    post:
+      operationId: resetDemo
+      tags: [policies]
+      summary: Demo/prototype utility -- restores all policies and the activity log to the original seed state
+      responses:
+        "200":
+          description: Reset complete
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+
   /policies/{id}:
     get:
       operationId: getPolicy

@@ -130,3 +130,7 @@ export interface PolicyResults {
   recommendation: string;
 }
 
+export type ResetDemo200 = {
+  success: boolean;
+};
+

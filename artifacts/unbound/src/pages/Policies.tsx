@@ -200,7 +200,7 @@ export default function Policies() {
         </button>
       </div>
 
-      <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden">
+      <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden" data-tour="policies-table">
         <div className="p-4 border-b border-border flex items-center gap-4">
           <div className="relative w-72">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -237,6 +237,7 @@ export default function Policies() {
                   key={policy.id} 
                   onClick={() => handleRowClick(policy)}
                   className="cursor-pointer group hover:bg-secondary/50 border-border/50"
+                  data-tour={`policy-row-${policy.policyId}`}
                 >
                   <TableCell>
                     <div className="font-medium">{policy.name}</div>

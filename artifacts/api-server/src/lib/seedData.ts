@@ -1,0 +1,133 @@
+import type { InsertPolicy } from "@workspace/db";
+
+// The canonical "fresh demo" state. Every policy here reflects the original
+// seed values the prototype shipped with -- used both by the automatic
+// reset-on-fresh-load behavior and the manual "Reset Prototype" button.
+// Two policies start pre-activated (one Piloting, one Full Enforcement) so
+// the Rollouts/Activity pages aren't empty on a fresh load, while the rest
+// -- including "Block Data Exfiltration", which the guided tour walks
+// through activating -- start Inactive (Draft).
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function buildSeedPolicies(now: Date): InsertPolicy[] {
+  return [
+    {
+      policyId: "POL-0114",
+      name: "Figma Block Whoami",
+      type: "MCP Action",
+      serverOrCommand: "figma-remote-mcp",
+      targetPattern: "whoami",
+      action: "Audit",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0115",
+      name: "Atlassian UserInfo",
+      type: "MCP Action",
+      serverOrCommand: "atlassian-mcp",
+      targetPattern: "get_user_info",
+      action: "Audit",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0116",
+      name: "Linear list_users",
+      type: "MCP Action",
+      serverOrCommand: "linear-mcp",
+      targetPattern: "list_users",
+      action: "Audit",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0117",
+      name: "Sentry Find Projects",
+      type: "MCP Action",
+      serverOrCommand: "sentry-mcp",
+      targetPattern: "find_projects",
+      action: "Audit",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0118",
+      name: "Slack search_users",
+      type: "MCP Action",
+      serverOrCommand: "slack-mcp",
+      targetPattern: "search_users",
+      action: "Warn",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0119",
+      name: "Notion create comment",
+      type: "MCP Action",
+      serverOrCommand: "notion-mcp",
+      targetPattern: "create_comment",
+      action: "Approve",
+      stage: "Piloting",
+      cohort: "Payments Platform",
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: new Date(now.getTime() - 4 * DAY_MS),
+    },
+    {
+      policyId: "POL-0120",
+      name: "Github search_code",
+      type: "MCP Action",
+      serverOrCommand: "github-mcp",
+      targetPattern: "search_code",
+      action: "Audit",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 15,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0121",
+      name: "Block Data Exfiltration",
+      type: "Terminal Command",
+      serverOrCommand: "egress-guard",
+      targetPattern: "*.env*, *.key*",
+      action: "Block",
+      stage: "Draft",
+      cohort: null,
+      rollbackEnabled: true,
+      autoRevertThreshold: 50,
+      activatedAt: null,
+    },
+    {
+      policyId: "POL-0122",
+      name: "Audit File Write",
+      type: "Terminal Command",
+      serverOrCommand: "write_file",
+      targetPattern: "*",
+      action: "Audit",
+      stage: "Full Enforcement",
+      cohort: "All Teams",
+      rollbackEnabled: true,
+      autoRevertThreshold: 10,
+      activatedAt: new Date(now.getTime() - 4 * DAY_MS),
+    },
+  ];
+}
